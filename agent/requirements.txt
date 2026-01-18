@@ -1,0 +1,10 @@
+psutil==5.9.6
+pywin32==306
+requests==2.31.0
+pyyaml==6.0.1
+cryptography==41.0.7
+schedule==1.2.0
+wmi==1.5.1
+pywinevt==0.1.1
+python-dateutil==2.8.2
+redis==5.0.1

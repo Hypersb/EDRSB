@@ -1,0 +1,127 @@
+# EDR Backend Server Configuration
+
+# Server Settings
+server:
+  host: "0.0.0.0"
+  port: 8443
+  workers: 4
+  ssl_enabled: true
+  ssl_cert: "certs/server.crt"
+  ssl_key: "certs/server.key"
+  reload: false
+  log_level: "info"
+
+# Authentication
+authentication:
+  secret_key: "CHANGE_THIS_TO_A_SECURE_RANDOM_STRING"
+  algorithm: "HS256"
+  access_token_expire_minutes: 60
+  api_keys:
+    # Agent API keys (generate using secrets module)
+    - key: "agent_key_1"
+      description: "Production agents"
+      permissions: ["agent"]
+    - key: "analyst_key_1"
+      description: "SOC analysts"
+      permissions: ["analyst", "read", "write"]
+
+# Elasticsearch Configuration
+elasticsearch:
+  hosts:
+    - "https://localhost:9200"
+  username: "elastic"
+  password: "CHANGE_THIS_PASSWORD"
+  verify_certs: true
+  ca_certs: "certs/ca.crt"
+  
+  # Index settings
+  indices:
+    events: "edr-events"
+    alerts: "edr-alerts"
+    agents: "edr-agents"
+    commands: "edr-commands"
+  
+  # Index lifecycle
+  events_retention_days: 90
+  alerts_retention_days: 365
+  
+  # Performance
+  bulk_size: 500
+  bulk_timeout: 30
+  refresh_interval: "5s"
+
+# Redis Configuration (for queuing and caching)
+redis:
+  host: "localhost"
+  port: 6379
+  db: 0
+  password: null
+  max_connections: 50
+
+# Detection Engine
+detection:
+  enabled: true
+  rules_path: "../detection-rules"
+  update_interval: 300
+  
+  # Correlation settings
+  correlation_window: 3600  # 1 hour
+  max_events_per_correlation: 10000
+  
+  # Alerting thresholds
+  alert_throttle_seconds: 300
+  max_alerts_per_host: 100
+
+# Response Orchestration
+response:
+  enabled: true
+  require_authorization: true
+  timeout: 60
+  
+  # Allowed actions
+  allowed_actions:
+    - "kill_process"
+    - "isolate_network"
+    - "quarantine_file"
+    - "block_hash"
+    - "collect_memory"
+    - "terminate_session"
+
+# API Rate Limiting
+rate_limiting:
+  enabled: true
+  requests_per_minute: 1000
+  burst: 100
+
+# Logging
+logging:
+  level: "INFO"
+  format: "json"
+  file: "logs/server.log"
+  max_size_mb: 100
+  backup_count: 10
+
+# Metrics
+metrics:
+  enabled: true
+  prometheus_enabled: true
+  prometheus_port: 9090
+
+# WebSocket (for real-time dashboard)
+websocket:
+  enabled: true
+  heartbeat_interval: 30
+  max_connections: 100
+
+# Agent Management
+agents:
+  heartbeat_timeout: 300  # Mark offline after 5 minutes
+  auto_enrollment: false  # Require manual approval
+  
+# Threat Intelligence Integration
+threat_intelligence:
+  enabled: false
+  providers:
+    # - name: "misp"
+    #   url: "https://misp.local"
+    #   api_key: "xxx"

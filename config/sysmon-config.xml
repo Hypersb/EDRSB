@@ -1,0 +1,200 @@
+<!--
+Sysmon Configuration for EDR
+Optimized for detection without excessive noise
+
+Installation:
+Sysmon64.exe -accepteula -i sysmon-config.xml
+
+Update:
+Sysmon64.exe -c sysmon-config.xml
+-->
+
+<Sysmon schemaversion="4.90">
+  <!-- Event filtering rules -->
+  <EventFiltering>
+    
+    <!-- ============================================== -->
+    <!-- Event ID 1: Process Creation -->
+    <!-- ============================================== -->
+    <RuleGroup name="" groupRelation="or">
+      <ProcessCreate onmatch="include">
+        <!-- Capture all process creation events -->
+        <!-- Include full command line and hashes -->
+      </ProcessCreate>
+    </RuleGroup>
+
+    <RuleGroup name="" groupRelation="or">
+      <ProcessCreate onmatch="exclude">
+        <!-- Exclude noisy system processes -->
+        <Image condition="is">C:\Windows\System32\svchost.exe</Image>
+        <Image condition="is">C:\Windows\System32\conhost.exe</Image>
+        <Image condition="is">C:\Windows\System32\RuntimeBroker.exe</Image>
+      </ProcessCreate>
+    </RuleGroup>
+
+    <!-- ============================================== -->
+    <!-- Event ID 3: Network Connection -->
+    <!-- ============================================== -->
+    <RuleGroup name="" groupRelation="or">
+      <NetworkConnect onmatch="include">
+        <!-- Capture network connections -->
+      </NetworkConnect>
+    </RuleGroup>
+
+    <RuleGroup name="" groupRelation="or">
+      <NetworkConnect onmatch="exclude">
+        <!-- Exclude noisy connections -->
+        <Image condition="is">C:\Windows\System32\svchost.exe</Image>
+        <DestinationIp condition="is">127.0.0.1</DestinationIp>
+        <DestinationIp condition="is">::1</DestinationIp>
+      </NetworkConnect>
+    </RuleGroup>
+
+    <!-- ============================================== -->
+    <!-- Event ID 5: Process Terminated -->
+    <!-- ============================================== -->
+    <RuleGroup name="" groupRelation="or">
+      <ProcessTerminate onmatch="include">
+        <!-- Capture all process terminations -->
+      </ProcessTerminate>
+    </RuleGroup>
+
+    <!-- ============================================== -->
+    <!-- Event ID 7: Image Loaded -->
+    <!-- ============================================== -->
+    <RuleGroup name="" groupRelation="or">
+      <ImageLoad onmatch="include">
+        <!-- Focus on suspicious DLL loads -->
+        <ImageLoaded condition="contains">AppData</ImageLoaded>
+        <ImageLoaded condition="contains">Temp</ImageLoaded>
+        <ImageLoaded condition="contains">ProgramData</ImageLoaded>
+      </ImageLoad>
+    </RuleGroup>
+
+    <!-- ============================================== -->
+    <!-- Event ID 8: CreateRemoteThread -->
+    <!-- ============================================== -->
+    <RuleGroup name="" groupRelation="or">
+      <CreateRemoteThread onmatch="include">
+        <!-- Capture all remote thread creation (potential injection) -->
+      </CreateRemoteThread>
+    </RuleGroup>
+
+    <!-- ============================================== -->
+    <!-- Event ID 10: Process Access -->
+    <!-- ============================================== -->
+    <RuleGroup name="" groupRelation="or">
+      <ProcessAccess onmatch="include">
+        <!-- Capture access to sensitive processes -->
+        <TargetImage condition="is">C:\Windows\System32\lsass.exe</TargetImage>
+      </ProcessAccess>
+    </RuleGroup>
+
+    <!-- ============================================== -->
+    <!-- Event ID 11: File Created -->
+    <!-- ============================================== -->
+    <RuleGroup name="" groupRelation="or">
+      <FileCreate onmatch="include">
+        <!-- Focus on suspicious locations -->
+        <TargetFilename condition="contains">\Start Menu\Programs\Startup\</TargetFilename>
+        <TargetFilename condition="contains">\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\</TargetFilename>
+        <TargetFilename condition="contains">\ProgramData\</TargetFilename>
+        <TargetFilename condition="contains">\Users\Public\</TargetFilename>
+        <TargetFilename condition="end with">.exe</TargetFilename>
+        <TargetFilename condition="end with">.dll</TargetFilename>
+        <TargetFilename condition="end with">.ps1</TargetFilename>
+        <TargetFilename condition="end with">.vbs</TargetFilename>
+        <TargetFilename condition="end with">.bat</TargetFilename>
+      </FileCreate>
+    </RuleGroup>
+
+    <RuleGroup name="" groupRelation="or">
+      <FileCreate onmatch="exclude">
+        <!-- Exclude noisy temporary files -->
+        <TargetFilename condition="end with">.tmp</TargetFilename>
+        <TargetFilename condition="end with">.log</TargetFilename>
+      </FileCreate>
+    </RuleGroup>
+
+    <!-- ============================================== -->
+    <!-- Event ID 12/13: Registry Events -->
+    <!-- ============================================== -->
+    <RuleGroup name="" groupRelation="or">
+      <RegistryEvent onmatch="include">
+        <!-- Focus on persistence keys -->
+        <TargetObject condition="contains">CurrentVersion\Run</TargetObject>
+        <TargetObject condition="contains">CurrentVersion\RunOnce</TargetObject>
+        <TargetObject condition="contains">CurrentVersion\Windows\Load</TargetObject>
+        <TargetObject condition="contains">\Services\</TargetObject>
+        <TargetObject condition="contains">\CurrentVersion\Image File Execution Options\</TargetObject>
+      </RegistryEvent>
+    </RuleGroup>
+
+    <!-- ============================================== -->
+    <!-- Event ID 15: File Stream Created -->
+    <!-- ============================================== -->
+    <RuleGroup name="" groupRelation="or">
+      <FileCreateStreamHash onmatch="include">
+        <!-- Capture alternate data streams -->
+        <TargetFilename condition="end with">.exe</TargetFilename>
+        <TargetFilename condition="end with">.dll</TargetFilename>
+      </FileCreateStreamHash>
+    </RuleGroup>
+
+    <!-- ============================================== -->
+    <!-- Event ID 17/18: Pipe Events -->
+    <!-- ============================================== -->
+    <RuleGroup name="" groupRelation="or">
+      <PipeEvent onmatch="include">
+        <!-- Capture suspicious named pipes -->
+        <PipeName condition="contains">\PSEXESVC</PipeName>
+        <PipeName condition="contains">\paexec</PipeName>
+        <PipeName condition="contains">\remcom</PipeName>
+      </PipeEvent>
+    </RuleGroup>
+
+    <!-- ============================================== -->
+    <!-- Event ID 22: DNS Query -->
+    <!-- ============================================== -->
+    <RuleGroup name="" groupRelation="or">
+      <DnsQuery onmatch="include">
+        <!-- Capture all DNS queries for C2 detection -->
+      </DnsQuery>
+    </RuleGroup>
+
+    <RuleGroup name="" groupRelation="or">
+      <DnsQuery onmatch="exclude">
+        <!-- Exclude common Microsoft domains -->
+        <QueryName condition="end with">microsoft.com</QueryName>
+        <QueryName condition="end with">windows.com</QueryName>
+        <QueryName condition="end with">live.com</QueryName>
+      </DnsQuery>
+    </RuleGroup>
+
+    <!-- ============================================== -->
+    <!-- Event ID 23: File Delete -->
+    <!-- ============================================== -->
+    <RuleGroup name="" groupRelation="or">
+      <FileDelete onmatch="include">
+        <!-- Capture deletion of executable files -->
+        <TargetFilename condition="end with">.exe</TargetFilename>
+        <TargetFilename condition="end with">.dll</TargetFilename>
+        <TargetFilename condition="contains">\System32\</TargetFilename>
+      </FileDelete>
+    </RuleGroup>
+
+  </EventFiltering>
+
+  <!-- Hash algorithms to use (MD5, SHA256, IMPHASH) -->
+  <HashAlgorithms>MD5,SHA256,IMPHASH</HashAlgorithms>
+
+  <!-- Check for revoked certificates -->
+  <CheckRevocation/>
+
+  <!-- Network connections timeout -->
+  <DnsLookup>False</DnsLookup>
+
+  <!-- Copy deleted files to specified directory (optional) -->
+  <!-- <ArchiveDirectory>C:\Sysmon\Archive</ArchiveDirectory> -->
+
+</Sysmon>
